@@ -15,13 +15,19 @@ Un mundo interactivo de papel desarrollado en Python y OpenGL 3.3. Proyecto de C
 
 ## Requisitos
 
-La versión se ha probado en Windows de 64 bits con Python 3.11 y una GPU compatible con OpenGL 3.3. Las dependencias están en `mundo_papel/requirements.txt`.
+Para abrir el ejecutable necesitas Windows de 64 bits y una GPU compatible con OpenGL 3.3. No requiere instalar Python.
 
-Para usar la versión compilada, descarga el paquete de Windows, extrae su contenido y abre `Entre Pliegues.exe`. No requiere instalar Python.
+## Ejecutar sin instalar Python
+
+1. [Descarga Entre Pliegues.exe](https://github.com/JP-Mej/entre-pliegues/raw/refs/heads/main/Entre%20Pliegues.exe), o descarga el repositorio completo con **Code → Download ZIP** y extráelo.
+2. Guarda el ejecutable en una carpeta con permiso de escritura y ábrelo con doble clic.
+3. La aplicación creará sus carpetas de guardado y capturas al utilizarlas.
+
+El archivo `Entre Pliegues.exe`, en la raíz del repositorio, incluye Python, el shader, los materiales y las dependencias de la aplicación.
 
 ## Ejecutar el código
 
-Desde la raíz del proyecto, en PowerShell:
+Para trabajar con el código, utiliza Python 3.11 de 64 bits. Las dependencias están en `mundo_papel/requirements.txt`. Desde la raíz del proyecto, en PowerShell:
 
 ```powershell
 py -3.11 -m venv .venv
@@ -61,6 +67,7 @@ El historial de edición dura durante la sesión. Las pruebas y los recorridos c
 entre-pliegues/
 ├── README.md
 ├── .gitignore
+├── Entre Pliegues.exe       # Aplicación lista para ejecutar en Windows
 └── mundo_papel/
     ├── main.py              # Estado, cámara y bucle de la aplicación
     ├── world.py             # Pueblo y objetos del escenario
