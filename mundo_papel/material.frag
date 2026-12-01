@@ -1,0 +1,100 @@
+#version 330 core
+in vec3 worldPos; in vec3 N; in vec2 UV; in vec4 lightPos;
+out vec4 frag;
+uniform vec3 color,eye,lightDir,sunColor,point0,point1,point2,spotPosition,spotColor;
+uniform float metallic,emission,roughness,ambient,sunPower,pointPower,spotPower,roughOverride,exposure;
+uniform int material,lighting,shadows,flatMode,modelMode,debugMode,useTextures,useNormals,useEnvironment,labObject;
+uniform sampler2D shadowMap,spotShadow;
+uniform sampler2DArray colorMaps,normalMaps,roughMaps;
+uniform samplerCube environmentMap;
+uniform mat4 spotVP;
+uniform vec3 spotTarget;
+const float PI=3.14159265;
+
+float visibility(sampler2D map,vec4 clip,vec3 n,vec3 l){
+ vec3 p=clip.xyz/clip.w*.5+.5;
+ if(clip.w<=0.||p.z>1.||p.z<0.||any(lessThan(p.xy,vec2(0)))||any(greaterThan(p.xy,vec2(1))))return 1.;
+ float bias=max(.0012*(1.-abs(dot(n,l))),.0003),s=0.;
+ vec2 texel=1./vec2(textureSize(map,0));
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)
+ s+=p.z-bias>texture(map,p.xy+vec2(x,y)*texel).r?0.:1.;
+ return s/9.;
+}
+vec3 fresnel(float cosine,vec3 f0){return f0+(1.-f0)*pow(1.-cosine,5.);}
+vec3 response(vec3 n,vec3 v,vec3 l,vec3 base,float metal,float rough,out vec3 dif,out vec3 spec){
+ float nl=max(dot(n,l),0.),nv=max(dot(n,v),.001);
+ vec3 h=normalize(l+v);float nh=max(dot(n,h),0.);
+ dif=base*(1.-metal)/PI;spec=vec3(0);
+ if(modelMode==0){
+  float a=rough*rough,a2=a*a,den=nh*nh*(a2-1.)+1.;
+  float distribution=a2/max(PI*den*den,.00001);
+  float k=(rough+1.)*(rough+1.)/8.;
+  float geometry=(nl/(nl*(1.-k)+k))*(nv/(nv*(1.-k)+k));
+  vec3 F=fresnel(max(dot(h,v),0.),mix(vec3(.04),base,metal));
+  spec=distribution*geometry*F/max(4.*nv*nl,.001);dif*=1.-F;
+ }else if(modelMode==1){spec=mix(vec3(.12),base,metal)*pow(nh,mix(220.,5.,rough));}
+ else if(modelMode==2){spec=mix(vec3(.12),base,metal)*pow(max(dot(reflect(-l,n),v),0.),mix(140.,3.,rough));}
+ else if(modelMode==4){nl=floor(nl*3.+.5)/3.;}
+ // Lambert y toon permiten estudiar sólo la componente difusa.
+ dif*=nl;spec*=nl;return dif+spec;
+}
+void main(){
+ vec3 n=normalize(N);
+ if(flatMode==1){vec3 face=normalize(cross(dFdx(worldPos),dFdy(worldPos)));n=dot(face,n)<0.?-face:face;}
+ if(!gl_FrontFacing)n=-n;
+ int layer=clamp(material,0,7);vec2 uv=UV;
+ vec3 albedo=useTextures==1?texture(colorMaps,vec3(uv,layer)).rgb:vec3(1);
+ vec3 base=pow(color*albedo,vec3(2.2));
+ float rough=useTextures==1?texture(roughMaps,vec3(uv,layer)).r:roughness;
+ if(labObject==1&&roughOverride>=0.)rough=roughOverride;
+ rough=clamp(rough,.07,.98);
+ float metal=layer==4?1.:metallic;
+ if(useNormals==1&&useTextures==1){
+  vec3 dp1=dFdx(worldPos),dp2=dFdy(worldPos);vec2 duv1=dFdx(uv),duv2=dFdy(uv);
+  vec3 t=dp1*duv2.y-dp2*duv1.y,b=-dp1*duv2.x+dp2*duv1.x;
+  float det=duv1.x*duv2.y-duv1.y*duv2.x;
+  t=t-n*dot(n,t);b=b-n*dot(n,b);
+  if(dot(t,t)>1e-20&&dot(b,b)>1e-20&&abs(det)>1e-12){
+   t=normalize(t)*sign(det);b=normalize(b)*sign(det);
+   vec3 mapped=texture(normalMaps,vec3(uv,layer)).xyz*2.-1.;
+   float relief=layer==4?1.:layer==2?.7:layer==5?.55:layer==6?.35:layer==3?.2:layer==0?0.:.12;
+   mapped.xy*=relief;mapped=normalize(mapped);
+   n=normalize(mat3(t,b,n)*mapped);
+  }
+ }
+ vec3 v=normalize(eye-worldPos),l=normalize(lightDir),dif,spec;
+ float vis=shadows==1?visibility(shadowMap,lightPos,n,l):1.;
+ vec3 diffuseSum=base*ambient*vec3(.74,.85,1.);
+ vec3 specSum=vec3(0);
+ response(n,v,l,base,metal,rough,dif,spec);
+ diffuseSum+=dif*sunColor*sunPower*3.*vis;specSum+=spec*sunColor*sunPower*3.*vis;
+ if(layer==1||layer==3)diffuseSum+=base*sunColor*sunPower*.07*max(dot(-n,l),0.)*vis;
+ vec3 points[3]=vec3[3](point0,point1,point2);
+ vec3 colors[3]=vec3[3](vec3(1.,.52,.17),vec3(1.,.72,.30),vec3(.38,.65,1.));
+ for(int i=0;i<3;i++){
+  vec3 d=points[i]-worldPos;float dist=length(d);vec3 ld=d/max(dist,.001);
+  response(n,v,ld,base,metal,rough,dif,spec);
+  float att=pointPower/(1.+.18*dist+.17*dist*dist);
+  diffuseSum+=dif*colors[i]*att*3.;specSum+=spec*colors[i]*att*3.;
+ }
+ vec3 d=spotPosition-worldPos;float dist=length(d);l=d/max(dist,.001);
+ vec3 spotDir=normalize(spotTarget-spotPosition);
+ float cone=smoothstep(.72,.90,dot(-l,spotDir));
+ float spotVis=shadows==1?visibility(spotShadow,spotVP*vec4(worldPos,1),n,l):1.;
+ response(n,v,l,base,metal,rough,dif,spec);
+ float att=spotPower*cone*spotVis/(1.+.06*dist+.035*dist*dist);
+ diffuseSum+=dif*spotColor*att;specSum+=spec*spotColor*att;
+ if(useEnvironment==1 && (modelMode<=2)){
+  vec3 env=textureLod(environmentMap,reflect(-v,n),rough*6.).rgb;
+  specSum+=env*fresnel(max(dot(n,v),0.),mix(vec3(.04),base,metal))*(.10+sunPower*.35+pointPower*.05)*(1.-rough*.55);
+ }
+ vec3 lit=lighting==1?diffuseSum+specSum:base;
+ lit+=base*emission;lit=vec3(1.)-exp(-lit*exposure);
+ if(debugMode==1)lit=base;
+ if(debugMode==2)lit=n*.5+.5;
+ if(debugMode==3)lit=vec3(fract(uv),0.);
+ if(debugMode==4)lit=vec3(rough);
+ if(debugMode==5)lit=vec3(1.)-exp(-specSum*exposure);
+ if(debugMode==6)lit=vec3(1.)-exp(-diffuseSum*exposure);
+ frag=vec4(debugMode==2||debugMode==3||debugMode==4?lit:pow(max(lit,vec3(0)),vec3(1./2.2)),1.);
+}
