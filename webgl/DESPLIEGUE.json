@@ -2,9 +2,10 @@
   "url": "https://entre-pliegues-webgl.vercel.app",
   "estado": "Ready",
   "entorno": "production",
-  "id": "dpl_GJDKsqJKd4DdvBBj9X6eg1Ktgsh2",
+  "id": "dpl_EcxwLEiaWVPmpV9JEBVzDr24cFXC",
   "github": "https://github.com/JP-Mej/entre-pliegues/tree/webgl-port/webgl",
-  "commit": "83090a3",
-  "verificacion": "Compilacion, datos, seis escenas, cinco modelos y controles de navegador comprobados localmente; estado remoto Ready confirmado con vercel inspect.",
-  "despliegue_automatico_github": "pendiente de autorizar acceso de Vercel al repositorio"
+  "commit": "53f211b",
+  "verificacion": "Movimiento, colisiones, salto, recorrido hasta puerta con E, regreso, plegado, museo, historial CSG, seis escenas, cinco modelos y vista movil comprobados localmente; Vercel Ready confirmado con inspect.",
+  "despliegue_automatico_github": "pendiente de autorizar acceso de Vercel al repositorio",
+  "version": "Jugabilidad con personaje y optimizacion del render"
 }
