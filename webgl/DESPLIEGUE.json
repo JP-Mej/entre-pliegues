@@ -1,0 +1,10 @@
+{
+  "url": "https://entre-pliegues-webgl.vercel.app",
+  "estado": "Ready",
+  "entorno": "production",
+  "id": "dpl_GJDKsqJKd4DdvBBj9X6eg1Ktgsh2",
+  "github": "https://github.com/JP-Mej/entre-pliegues/tree/webgl-port/webgl",
+  "commit": "83090a3",
+  "verificacion": "Compilacion, datos, seis escenas, cinco modelos y controles de navegador comprobados localmente; estado remoto Ready confirmado con vercel inspect.",
+  "despliegue_automatico_github": "pendiente de autorizar acceso de Vercel al repositorio"
+}
