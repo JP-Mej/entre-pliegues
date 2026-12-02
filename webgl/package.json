@@ -9,7 +9,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "export:python": "node tools/convertir.mjs --export-only",
     "convert": "node tools/convertir.mjs",
-    "check": "node --check src/main.js && node --check src/renderer.js && node tools/check-data.mjs"
+    "check": "node --check src/main.js && node --check src/renderer.js && node tools/check-data.mjs && node tools/player-check.mjs"
   },
   "dependencies": {
     "gl-matrix": "^3.4.4",

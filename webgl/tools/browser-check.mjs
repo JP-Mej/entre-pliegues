@@ -16,6 +16,7 @@ try{
   await page.waitForFunction(()=>document.body.dataset.ready||document.body.dataset.error,{},{timeout:60000});
   assert.equal(await page.getAttribute('body','data-error'),null);
   await page.waitForTimeout(1800);
+  if(!await page.locator('#inspector').isVisible())await page.locator('#menu-toggle').click();
   await page.screenshot({path:'qa/pueblo.png'});
   assert.equal(await page.getAttribute('body','data-error'),null);
   console.log('Pueblo listo',await page.locator('#fps').textContent());

@@ -3,6 +3,7 @@ import vertexSource from './shaders/material.vert?raw';
 import fragmentSource from './shaders/material.frag?raw';
 import softSource from './shaders/soft.glsl?raw';
 import postSource from './shaders/post.frag?raw';
+import effectsSource from './shaders/effects.frag?raw';
 
 const IDENTITY = mat4.create();
 const FULL_VERTEX = `#version 300 es
@@ -13,8 +14,10 @@ precision highp float;
 layout(location=0) in vec3 position;
 layout(location=3) in vec4 row0;layout(location=4) in vec4 row1;
 layout(location=5) in vec4 row2;layout(location=6) in vec4 row3;
-uniform mat4 lightVP;uniform int baked;
-void main(){gl_Position=lightVP*(baked==1?vec4(position,1):transpose(mat4(row0,row1,row2,row3))*vec4(position,1));}`;
+layout(location=9) in vec2 skin;
+uniform mat4 lightVP,view,projection,model;uniform int baked,cameraDepth;uniform float worldOpening,walkPhase,walkAmount;
+invariant gl_Position;
+void main(){vec4 p=baked>0?model*vec4(position,1):transpose(mat4(row0,row1,row2,row3))*vec4(position,1);if(baked==2)p.y+=walkAmount*(skin.y<.5?.025*abs(sin(walkPhase)):.07*sin(walkPhase)*skin.x);p.y*=worldOpening;gl_Position=cameraDepth==1?projection*view*p:lightVP*p;}`;
 const DEPTH_FRAGMENT = `#version 300 es
 precision highp float;
 void main(){}`;
@@ -41,7 +44,7 @@ precision highp float;out vec4 frag;void main(){frag=vec4(.1,.8,.45,1);}`;
 
 export const PROFILES = {
   alta: {shadow:2048, spot:1024, ratio:1.5, reflection:.75, quality:2, samples:4},
-  equilibrada: {shadow:1536, spot:768, ratio:1, reflection:.5, quality:1, samples:4},
+  equilibrada: {shadow:1536, spot:768, ratio:1, reflection:.5, quality:1, samples:2},
   ligera: {shadow:1024, spot:512, ratio:.75, reflection:.375, quality:0, samples:2},
 };
 
@@ -54,12 +57,15 @@ export class Renderer {
     this.profile=PROFILES.equilibrada;this.programs=[];this.draws=0;this.triangles=0;
     const gl=this.gl;
     this.floatColor=!!gl.getExtension('EXT_color_buffer_float');
-    const bakedVertex=vertexSource.replace('uniform int instanced;', 'uniform int instanced;uniform int baked;')
-      .replace('color=instanced==1?', 'color=(baked==1||instanced==1)?')
-      .replace('surface=instanced==1?', 'surface=(baked==1||instanced==1)?');
+    const bakedVertex=vertexSource.replace('void main(){','invariant gl_Position;\nvoid main(){').replace('uniform int instanced;', 'uniform int instanced;uniform int baked;uniform float worldOpening,walkPhase,walkAmount;layout(location=9) in vec2 skin;')
+      .replace('color=instanced==1?', 'color=(baked>0||instanced==1)?')
+      .replace('surface=instanced==1?', 'surface=(baked>0||instanced==1)?')
+      .replace('N=mat3(transpose(inverse(M)))*normal;', 'N=baked>0?mat3(model)*normal:mat3(transpose(inverse(M)))*normal;N.y/=max(worldOpening,.015);')
+      .replace('vec4 p=M*vec4(position,1);', 'vec4 p=M*vec4(position,1);if(baked==2)p.y+=walkAmount*(skin.y<.5?.025*abs(sin(walkPhase)):.07*sin(walkPhase)*skin.x);p.y*=worldOpening;');
     this.material=this.program(bakedVertex,fragmentSource.replace('// paso2-sombras: aquí soft_shadows.inject() inserta las sombras suaves (PCSS)',softSource));
     this.depth=this.program(DEPTH_VERTEX,DEPTH_FRAGMENT);
     this.post=this.program(FULL_VERTEX,postSource);
+    this.effects=this.program(FULL_VERTEX,effectsSource);
     this.mirror=this.program(MIRROR_VERTEX,MIRROR_FRAGMENT);
     this.lines=this.program(LINE_VERTEX,LINE_FRAGMENT);
     this.emptyVao=gl.createVertexArray();
@@ -175,6 +181,7 @@ export class Renderer {
   freeTarget(target){
     if(!target)return;const gl=this.gl;gl.deleteFramebuffer(target.fbo);gl.deleteTexture(target.depth);if(target.color)gl.deleteTexture(target.color);
     if(target.colorBuffer)gl.deleteRenderbuffer(target.colorBuffer);if(target.depthBuffer)gl.deleteRenderbuffer(target.depthBuffer);
+    if(target.cachedStatic)this.freeTarget(target.cachedStatic);
   }
 
   multisample(width,height){
@@ -199,12 +206,13 @@ export class Renderer {
   }
 
   resize(force=false){
-    const ratio=Math.min(devicePixelRatio||1,this.profile.ratio);
+    const ratio=Math.min(devicePixelRatio||1,this.profile.ratio)*(this.adaptiveScale||1);
     const w=Math.max(1,Math.round(this.canvas.clientWidth*ratio)),h=Math.max(1,Math.round(this.canvas.clientHeight*ratio));
     if(!force&&w===this.canvas.width&&h===this.canvas.height)return;
     this.canvas.width=w;this.canvas.height=h;
     this.freeTarget(this.sceneTarget);this.freeTarget(this.msaa);
     this.sceneTarget=this.target(w,h);this.msaa=this.multisample(w,h);
+    this.freeTarget(this.effectTarget);this.effectTarget=this.target(Math.max(1,Math.ceil(w/2)),Math.max(1,Math.ceil(h/2)));
     for(const target of this.mirrorTargets)this.freeTarget(target);this.mirrorTargets=[];
   }
 
@@ -246,7 +254,7 @@ export class Renderer {
     if(this.staticScene===scene)return;
     const gl=this.gl;
     if(this.bakedMesh){for(const key of ['vbo','ebo','castBuffer','wire'])if(this.bakedMesh[key])gl.deleteBuffer(this.bakedMesh[key]);gl.deleteVertexArray(this.bakedMesh.vao);}
-    this.staticScene=scene;this.staticObjects=new Set(scene.objects.filter(o=>o.name.startsWith('batch')&&!o.dynamic));
+    this.staticScene=scene;this.staticObjects=new Set(scene.objects.filter(o=>o.staticBake));
     let vertexCount=0,indexCount=0,castCount=0;
     for(const object of this.staticObjects){const record=this.data.meshes[object.mesh];vertexCount+=record.vertices.count/8;indexCount+=record.indices.count;if(object.cast)castCount+=record.indices.count;}
     const vertices=new Float32Array(vertexCount*16),indices=new Uint32Array(indexCount),casts=new Uint32Array(castCount);
@@ -272,31 +280,88 @@ export class Renderer {
     this.bakedMesh={vao,vbo,ebo,castBuffer,count:indexCount,castCount,indices};
   }
 
-  drawStatic(program,shadow=false,wire=false){
+  drawStatic(program,shadow=false,wire=false,allDepth=false){
     const gl=this.gl,mesh=this.bakedMesh;if(!mesh?.count)return;
     this.uniform(program,'baked',1);this.uniform(program,'instanced',0);this.uniform(program,'model',IDENTITY);
     gl.bindVertexArray(mesh.vao);
-    let count=shadow?mesh.castCount:mesh.count,mode=gl.TRIANGLES;
+    let count=shadow&&!allDepth?mesh.castCount:mesh.count,mode=gl.TRIANGLES;
     if(wire&&!shadow){
       if(!mesh.wire){const lines=new Uint32Array(mesh.count*2);for(let i=0;i<mesh.count;i+=3)lines.set([mesh.indices[i],mesh.indices[i+1],mesh.indices[i+1],mesh.indices[i+2],mesh.indices[i+2],mesh.indices[i]],i*2);mesh.wire=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.wire);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,lines,gl.STATIC_DRAW);}
       else gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.wire);
       count*=2;mode=gl.LINES;
-    }else gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,shadow?mesh.castBuffer:mesh.ebo);
+    }else gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,shadow&&!allDepth?mesh.castBuffer:mesh.ebo);
     gl.drawElements(mode,count,gl.UNSIGNED_INT,0);this.draws++;if(!shadow)this.triangles+=mesh.count/3;
     this.uniform(program,'baked',0);this.uniform(program,'instanced',1);
   }
 
+  prepareCharacter(scene){
+    if(this.characterScene===scene)return;
+    const gl=this.gl;
+    if(this.characterMesh){gl.deleteVertexArray(this.characterMesh.vao);for(const key of ['vbo','ebo','wire'])if(this.characterMesh[key])gl.deleteBuffer(this.characterMesh[key]);}
+    this.characterScene=scene;
+    const parts=scene.objects.filter(o=>o.character);let nv=0,ni=0;
+    for(const part of parts){const r=this.data.meshes[part.mesh];nv+=r.vertices.count/8;ni+=r.indices.count;}
+    const vertices=new Float32Array(nv*18),indices=new Uint32Array(ni),p=vec3.create(),n=vec3.create();
+    let vo=0,io=0;
+    for(const part of parts){
+      const r=this.data.meshes[part.mesh],source=new Float32Array(this.binary,r.vertices.offset,r.vertices.count),ix=new Uint32Array(this.binary,r.indices.offset,r.indices.count),normalMatrix=mat3.normalFromMat4(mat3.create(),part.model);
+      const side=part.model[12]>(scene.actorOrigin?.[0]||0)?1:-1,limb=/leg|shoe|arm|hand/.test(part.name)?1:0;
+      for(let i=0;i<source.length/8;i++){
+        vec3.transformMat4(p,source.subarray(i*8,i*8+3),part.model);vec3.transformMat3(n,source.subarray(i*8+3,i*8+6),normalMatrix);vec3.normalize(n,n);
+        vertices.set([...p,...n,source[i*8+6],source[i*8+7],...part.color,0,part.metal,part.rough,part.emit,part.material+(part.edge||0)+(part.lab?64:0),side,limb],(vo+i)*18);
+      }
+      for(let i=0;i<ix.length;i++)indices[io+i]=ix[i]+vo;vo+=source.length/8;io+=ix.length;
+    }
+    const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+    for(const [location,size,offset] of [[0,3,0],[1,3,12],[2,2,24],[7,4,32],[8,4,48],[9,2,64]]){gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,gl.FLOAT,false,72,offset);}
+    const ebo=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ebo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+    this.characterMesh={vao,vbo,ebo,count:ni,indices};
+  }
+
+  drawCharacter(program,shadow=false,wire=false){
+    const gl=this.gl,mesh=this.characterMesh;if(!mesh?.count||this.hideCharacter)return;
+    this.uniform(program,'baked',2);this.uniform(program,'instanced',0);this.uniform(program,'model',this.actorRoot||IDENTITY);
+    this.uniform(program,'walkPhase',this.walkPhase||0);this.uniform(program,'walkAmount',this.walkAmount||0);
+    gl.bindVertexArray(mesh.vao);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ebo);
+    let count=mesh.count;
+    if(wire&&!shadow){
+      if(!mesh.wire){const lines=new Uint32Array(count*2);for(let i=0;i<count;i+=3)lines.set([mesh.indices[i],mesh.indices[i+1],mesh.indices[i+1],mesh.indices[i+2],mesh.indices[i+2],mesh.indices[i]],i*2);mesh.wire=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.wire);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,lines,gl.STATIC_DRAW);}else gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.wire);
+      count*=2;
+    }
+    gl.drawElements(wire&&!shadow?gl.LINES:gl.TRIANGLES,count,gl.UNSIGNED_INT,0);this.draws++;if(!shadow)this.triangles+=mesh.count/3;
+    this.uniform(program,'baked',0);this.uniform(program,'instanced',1);this.uniform(program,'model',IDENTITY);
+  }
+
   shadowPass(target,matrix,objects){
-    const gl=this.gl;gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);gl.viewport(0,0,target.width,target.height);
-    gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(this.depth.p);this.uniform(this.depth,'lightVP',matrix);
+    const gl=this.gl;gl.viewport(0,0,target.width,target.height);
+    gl.useProgram(this.depth.p);this.uniform(this.depth,'cameraDepth',0);this.uniform(this.depth,'lightVP',matrix);this.uniform(this.depth,'worldOpening',this.opening??1);
     gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2,4);
-    this.drawStatic(this.depth,true);this.drawGroups(this.groups(objects.filter(o=>!o.name.startsWith('batch')||o.dynamic),true),'shadow');gl.disable(gl.POLYGON_OFFSET_FILL);
+    if(target.staticScene!==this.staticScene||target.fold!==(this.opening??1)){
+      if(!target.cachedStatic)target.cachedStatic=this.target(target.width,target.height,true);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,target.cachedStatic.fbo);gl.clear(gl.DEPTH_BUFFER_BIT);this.drawStatic(this.depth,true);
+      target.staticScene=this.staticScene;target.fold=this.opening??1;
+    }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,target.cachedStatic.fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,target.fbo);
+    gl.blitFramebuffer(0,0,target.width,target.height,0,0,target.width,target.height,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);
+    this.drawCharacter(this.depth,true);this.drawGroups(this.groups(objects.filter(o=>!o.character&&!o.staticBake),true),'shadow');gl.disable(gl.POLYGON_OFFSET_FILL);
   }
 
   colorPass(scene,objects,view,projection,eye,target,options,clip=null){
     const gl=this.gl,p=this.material,l=scene.lights;
     gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);gl.viewport(0,0,target.width,target.height);
-    gl.clearColor(...scene.sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(p.p);
+    gl.clearColor(...scene.sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    // Resolver visibilidad antes de ejecutar el material costoso. La malla,
+    // las luces y los cinco modelos conservan exactamente el mismo cálculo.
+    if(!clip&&!options.wire){
+      gl.useProgram(this.depth.p);this.uniform(this.depth,'cameraDepth',1);
+      this.uniform(this.depth,'view',view);this.uniform(this.depth,'projection',projection);this.uniform(this.depth,'worldOpening',this.opening??1);
+      gl.colorMask(false,false,false,false);this.drawStatic(this.depth,true,false,true);this.drawCharacter(this.depth,true);
+      this.drawGroups(this.groups(objects.filter(o=>!o.character&&!o.staticBake)),'depth');
+      gl.colorMask(true,true,true,true);
+      gl.depthFunc(gl.LEQUAL);
+    }
+    gl.useProgram(p.p);
     const uniforms={view,projection,eye,model:IDENTITY,lightVP:l.light_vp,spotVP:l.spot_vp,
       lightDir:l.direction,sunColor:scene.sunColor,sunPower:scene.sunPower,ambient:options.ambient,
       point0:l.points[0],point1:l.points[1],point2:l.points[2],pointPower:options.pointPower,
@@ -305,7 +370,7 @@ export class Renderer {
       lighting:options.lighting?1:0,shadows:options.shadows?1:0,softShadows:options.soft?1:0,
       flatMode:options.flat?1:0,modelMode:options.shading,debugMode:options.debug,
       useTextures:options.textures?1:0,useNormals:options.bump?1:0,useEnvironment:options.environment?1:0,
-      hdrOutput:1,specularAA:1,paperEdges:1,instanced:1,clipEnabled:clip?1:0,
+      hdrOutput:1,specularAA:1,paperEdges:1,instanced:1,worldOpening:this.opening??1,clipEnabled:clip?1:0,
       clipPlane:clip||[0,0,0,1],shadowQuality:this.profile.quality,
       shadowMap:0,spotShadow:1,colorMaps:2,normalMaps:3,roughMaps:4,environmentMap:5};
     for(let i=0;i<4;i++)uniforms['extraLight'+i]=l.extra[i];
@@ -313,7 +378,8 @@ export class Renderer {
     this.texture(0,gl.TEXTURE_2D,this.sun.depth);this.texture(1,gl.TEXTURE_2D,this.spot.depth);
     for(let i=0;i<3;i++)this.texture(i+2,gl.TEXTURE_2D_ARRAY,this.textures[i]);
     this.texture(5,gl.TEXTURE_CUBE_MAP,this.environment);
-    this.drawStatic(p,false,options.wire);this.drawGroups(this.groups(objects.filter(o=>!o.name.startsWith('batch')||o.dynamic)),'color',options.wire);
+    this.drawStatic(p,false,options.wire);this.drawCharacter(p,false,options.wire);this.drawGroups(this.groups(objects.filter(o=>!o.character&&!o.staticBake)),'color',options.wire);
+    gl.depthFunc(gl.LESS);
   }
 
   reflectionMatrix(center,normal){
@@ -323,14 +389,15 @@ export class Renderer {
 
   render(scene,objects,camera,options){
     if(this.lost)return;
-    const gl=this.gl;this.resize();this.prepareStatic(scene);this.draws=0;this.triangles=0;
+    const gl=this.gl;this.opening=options.opening??1;this.actorRoot=options.actorRoot;this.walkPhase=options.walkPhase;this.walkAmount=options.walkAmount;this.hideCharacter=options.hideCharacter;
+    this.resize();this.prepareStatic(scene);this.prepareCharacter(scene);this.draws=0;this.triangles=0;
     if(!this.sun)this.sun=this.target(this.profile.shadow,this.profile.shadow,true);
     if(!this.spot)this.spot=this.target(this.profile.spot,this.profile.spot,true);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);
     if(options.shadows){
       // Una cámara que se mueve no cambia la profundidad vista por las luces.
       // Invalidar al cambiar geometría, transformaciones, escena o resolución.
-      const signature=objects.filter(o=>o.cast&&(!o.name.startsWith('batch')||o.dynamic)).map(o=>o.mesh+':'+Array.from(o.model).join(',')).join('|')+':'+(options.lampPower>0)+':'+(this.geometryRevision||0);
+      const signature=objects.filter(o=>o.cast&&!o.staticBake&&!o.character).map(o=>o.mesh+':'+Array.from(o.model).join(',')).join('|')+':'+(options.lampPower>0)+':'+(this.geometryRevision||0)+':'+this.opening+':'+(this.actorRoot?Array.from(this.actorRoot).join(','):'')+':'+(this.walkAmount?this.walkPhase:0);
       if(this.shadowScene!==scene||this.shadowSignature!==signature||this.shadowTexture!==this.sun){
         if(scene.sunPower>0)this.shadowPass(this.sun,scene.lights.light_vp,objects);
         if(options.lampPower>0)this.shadowPass(this.spot,scene.lights.spot_vp,objects);
@@ -364,10 +431,18 @@ export class Renderer {
     if(options.normals)this.drawNormals(objects,camera);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.msaa.fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,this.sceneTarget.fbo);
     gl.blitFramebuffer(0,0,this.canvas.width,this.canvas.height,0,0,this.canvas.width,this.canvas.height,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+    if(options.debug===0&&(options.ao||options.dof)){
+      gl.bindFramebuffer(gl.FRAMEBUFFER,this.effectTarget.fbo);gl.viewport(0,0,this.effectTarget.width,this.effectTarget.height);gl.disable(gl.DEPTH_TEST);
+      gl.useProgram(this.effects.p);
+      for(const [name,value] of Object.entries({sceneColor:0,sceneDepth:1,screenSize:[this.canvas.width,this.canvas.height],effectSize:[this.effectTarget.width,this.effectTarget.height],nearPlane:.1,farPlane:220,focusDistance:camera.distance,aoEnabled:options.ao?1:0,dofEnabled:options.dof?1:0,quality:this.profile.quality}))this.uniform(this.effects,name,value);
+      this.texture(0,gl.TEXTURE_2D,this.sceneTarget.color);this.texture(1,gl.TEXTURE_2D,this.sceneTarget.depth);
+      gl.bindVertexArray(this.emptyVao);gl.drawArrays(gl.TRIANGLES,0,3);
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,this.canvas.width,this.canvas.height);gl.disable(gl.DEPTH_TEST);
     gl.useProgram(this.post.p);
-    for(const [name,value] of Object.entries({sceneColor:0,sceneDepth:1,screenSize:[this.canvas.width,this.canvas.height],nearPlane:.1,farPlane:220,focusDistance:camera.distance,aoEnabled:options.ao?1:0,dofEnabled:options.dof?1:0,postEnabled:options.debug===0?1:0,quality:this.profile.quality}))this.uniform(this.post,name,value);
+    for(const [name,value] of Object.entries({sceneColor:0,sceneDepth:1,effectsMap:2,screenSize:[this.canvas.width,this.canvas.height],nearPlane:.1,farPlane:220,focusDistance:camera.distance,aoEnabled:options.ao?1:0,dofEnabled:options.dof?1:0,postEnabled:options.debug===0?1:0,quality:this.profile.quality}))this.uniform(this.post,name,value);
     this.texture(0,gl.TEXTURE_2D,this.sceneTarget.color);this.texture(1,gl.TEXTURE_2D,this.sceneTarget.depth);
+    this.texture(2,gl.TEXTURE_2D,this.effectTarget.color);
     gl.bindVertexArray(this.emptyVao);gl.drawArrays(gl.TRIANGLES,0,3);
     return {draws:this.draws,triangles:this.triangles,mirrors:projections.length};
   }

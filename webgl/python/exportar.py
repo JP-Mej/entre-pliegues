@@ -141,6 +141,7 @@ for key, factory in factories.items():
     lights = {name: (value.T.ravel().tolist() if isinstance(value, np.ndarray) else value)
               for name, value in vars(light).items()}
     catalog[key] = {'objects': first, 'animation': animation, 'geometryAnimation': geometry_animation,
+                    'actorOrigin': player.tolist(),
                     'duration': 4., 'mirrors': mirrors,
                     'lights': lights, 'sky': list(state.sky), 'sunColor': list(state.sun_color),
                     'ambient': float(state.ambient), 'sunPower': float(state.sun_power),
@@ -151,17 +152,26 @@ for key, factory in factories.items():
     room.close()
 
 # Mapas originales, sin texturas sustitutas ni reconstrucción visual aproximada.
+import geometry
+primitives = {name: mesh_id(CapturedMesh(generator())) for name, generator in
+              [('cube', geometry.cube), ('sphere', geometry.sphere), ('vase', lambda: geometry.lathe('vase')),
+               ('torus', geometry.torus), ('wave', geometry.wave)]}
 maps = materials.generate(256)
 texture_records = []
 for value in maps:
     texture_records.append({'shape': list(value.shape), **store(np.ascontiguousarray(value, dtype='u1'))})
 
-destinations = [{'scene': h.scene, 'title': h.title, 'position': list(h.position), 'topics': h.topics}
+destinations = [{'scene': h.scene, 'title': h.title, 'position': list(h.position), 'door':list(h.door), 'topics': h.topics}
                 for h in scene_catalog.DESTINATIONS]
-document = {'version': 1, 'scenes': catalog, 'meshes': meshes, 'textures': texture_records,
+document = {'version': 2, 'scenes': catalog, 'meshes': meshes, 'textures': texture_records,
             'destinations': destinations, 'source': 'Python 3.11 / Entre Pliegues',
+            'primitives':primitives,
+            'materials':[{'name':name,'color':materials.COLORS[i],'roughness':materials.ROUGHNESS[i]} for i,name in enumerate(materials.NAMES)],
             'binaryBytes': len(binary)}
-(OUT / 'mundo.json').write_text(json.dumps(document, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+document_text=json.dumps(document, ensure_ascii=False, separators=(',', ':'))
+(OUT / 'mundo.json').write_text(document_text, encoding='utf-8')
+version=hashlib.sha256(document_text.encode('utf-8')+binary).hexdigest()[:16]
+(ROOT/'src'/'data-version.js').write_text('export const DATA_VERSION = '+json.dumps(version)+';\n',encoding='utf-8')
 with gzip.GzipFile(filename=str(OUT / 'mundo.pack'), mode='wb', mtime=0) as target:
     target.write(binary)
 print('Mallas únicas:', len(meshes), 'Binario:', len(binary), 'Comprimido:', (OUT/'mundo.pack').stat().st_size)

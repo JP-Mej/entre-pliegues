@@ -1,0 +1,85 @@
+{
+  "prueba": "Chrome aislado, 1280x720, vista general del pueblo, 150 intervalos RAF por medicion, resolucion adaptativa desactivada",
+  "antes": [
+    {
+      "label": "todos_los_efectos",
+      "fps": 6.8,
+      "medianMs": 166.5,
+      "p95Ms": 300,
+      "draws": "88",
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "label": "diagnostico_sin_post",
+      "fps": 24.9,
+      "medianMs": 33.400000000001455,
+      "p95Ms": 83.30000000000291,
+      "draws": "88",
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "label": "perfil_ligero",
+      "fps": 30.5,
+      "medianMs": 33.299999999995634,
+      "p95Ms": 66.69999999999709,
+      "draws": "88",
+      "size": [
+        960,
+        540
+      ]
+    }
+  ],
+  "despues": [
+    {
+      "label": "todos_los_efectos",
+      "fps": 40.2,
+      "medianMs": 16.800000000000182,
+      "p95Ms": 49.999999999999545,
+      "draws": "4",
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "label": "diagnostico_sin_post",
+      "fps": 42.5,
+      "medianMs": 16.700000000000728,
+      "p95Ms": 33.399999999999636,
+      "draws": "4",
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "label": "perfil_ligero",
+      "fps": 50.8,
+      "medianMs": 16.700000000000728,
+      "p95Ms": 33.399999999999636,
+      "draws": "4",
+      "size": [
+        960,
+        540
+      ]
+    }
+  ],
+  "cambios_de_calidad": "AO/DOF a media resolucion; MSAA equilibrado de 4x a 2x; alta mantiene 4x; se conservan los cinco modelos y los efectos",
+  "jugabilidad": {
+    "movement": true,
+    "jump": true,
+    "doorEntry": true,
+    "returnAtDoor": true,
+    "fold": true,
+    "museum": true,
+    "undoRedo": true,
+    "errors": []
+  },
+  "limite": "No garantiza los mismos FPS en otras escenas, resoluciones o dispositivos."
+}

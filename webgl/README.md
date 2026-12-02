@@ -20,6 +20,32 @@ Python ni Node en la computadora del visitante.
 verificada, 73 módulos compilados originales y los añadidos de optimización.
 Las otras entregas Python del escritorio se mantienen independientes.
 
+## Jugar
+
+La web inicia siguiendo al personaje, con el panel de herramientas cerrado.
+
+| Control | Acción |
+| --- | --- |
+| WASD / flechas | Caminar con colisiones y terreno |
+| Shift | Correr |
+| Espacio | Saltar |
+| E | Entrar, salir o abrir las herramientas cercanas |
+| Arrastrar / rueda | Girar la cámara / acercar |
+| Tab | Alternar seguimiento, primera persona y vista general |
+| U | Plegar / desplegar el pueblo |
+| B / F4 | Cambiar sombreado / modo de análisis |
+| F / N / G | Malla, normales / sombreado plano |
+| I / K / X / C / R | Iluminación, sombras, texturas, normales y entorno |
+| P / T | Pausa / recorrido de cámara |
+| Escape | Abrir / cerrar el menú |
+| F12 | Guardar captura |
+
+Los rótulos sobre las puertas permiten caminar automáticamente hasta la casa,
+rodeando obstáculos. Pulsa E al llegar. Al salir se conserva la posición junto a
+la puerta. El museo permite cambiar forma y material; el taller CSG permite mover
+ambas piezas, deshacer, rehacer y recuperar el último estado desde el navegador.
+En pantallas táctiles aparecen botones de movimiento y salto.
+
 ## Qué conserva el port
 
 - Seis escenas y geometría exportada del programa: pueblo, castillo, jardín,
@@ -30,7 +56,7 @@ Las otras entregas Python del escritorio se mantienen independientes.
 - Mapas originales de color, normales y rugosidad, y los cantos de papel.
 - Sombras PCF y PCSS, tres reflejos planares, MSAA, HDR cuando la GPU lo permite,
   oclusión ambiental y profundidad de campo.
-- Cámara orbital y al caminar, proyecciones perspectiva/ortográfica, colisiones,
+- Cámara de seguimiento, orbital y primera persona, proyecciones perspectiva/ortográfica, colisiones,
   controles de luz y calidad, captura PNG y entrada a escenarios.
 - Taller CSG con unión, intersección y diferencias entre cubo, esfera y cilindro,
   ejecutado en un Worker con **Manifold 3.5.5**, el mismo núcleo de Python.
@@ -47,16 +73,26 @@ La escena binaria comprimida se guarda en `public/data/mundo.pack`; su índice e
 `mundo.json`. La aplicación descomprime con `DecompressionStream`. Los datos se
 generan antes de desplegar: Vercel no necesita ejecutar los `.pyc`.
 
-El motor web está en `src/renderer.js`. Agrupa la geometría estática, usa instancias
-para objetos dinámicos y reutiliza sombras mientras la escena no cambie. Los
-perfiles ajustan resolución y muestreo, conservando los métodos de iluminación.
+El motor web está en `src/renderer.js`. Agrupa toda la geometría inmóvil y combina
+el personaje en una malla con animación en el shader. Una prepasada de profundidad
+evita ejecutar materiales costosos sobre superficies ocultas. Las sombras
+estáticas se reutilizan; los efectos AO/DOF se calculan a media resolución. La
+resolución adaptativa ajusta la carga sin apagar los efectos ni los cinco modelos.
+Se puede desactivar en el panel para conservar una resolución de render fija.
+
+En una prueba local de referencia a 1280×720, en la misma vista del pueblo, el
+promedio pasó de 6,8 a 40,2 FPS; el perfil ligero obtuvo 50,8 FPS a 960×540. Las
+llamadas de dibujo en reposo pasaron de 88 a 4. Es una medición aislada en Chrome
+sin interfaz visible, no una garantía para otras escenas o dispositivos. El
+perfil equilibrado usa MSAA 2×; Alta mantiene 4×. El muestreo y la apariencia del
+postprocesado cambian respecto al primer port.
 
 **No es un transpilador general de Python a JavaScript.** Los cambios de geometría,
 materiales y shaders se regeneran con el conversor; las nuevas reglas de juego y
 controles se adaptan en JavaScript. Las animaciones exportadas se interpolan entre
-fotogramas clave; esta versión no reproduce cada interacción o transición de libro
-de la aplicación nativa. El editor CSG web tampoco reemplaza todo su sistema de
-edición, deshacer y guardado. PCSS, ambiente, entorno y desenfoque tienen una
+fotogramas clave. El movimiento, el plegado visual y las transiciones web están
+adaptados; no reproducen cada detalle de las animaciones y editores nativos.
+El historial y el guardado CSG web son locales al navegador. PCSS, ambiente, entorno y desenfoque tienen una
 implementación adaptada al navegador, no una equivalencia visual píxel a píxel.
 
 ## Despliegue
@@ -73,11 +109,15 @@ Vercel tenga acceso al repositorio; subir código a GitHub no concede ese acceso
 
 ## Verificación
 
-`npm run check` valida sintaxis, tamaños, índices y números finitos de la geometría.
+`npm run check` valida sintaxis, tamaños, índices, números finitos, colisiones,
+salto, búsqueda de caminos y proximidad a puertas.
 `tools/browser-check.mjs` comprueba las seis escenas, los cinco modelos, modos de
 malla/normales/plano, cambio de calidad, movimiento y una operación CSG real, en
 una sesión aislada de Chrome. Los resultados se guardan en `qa/`, fuera de Git.
 No usa ni modifica la sesión personal del navegador.
+`tools/gameplay-check.mjs` recorre un camino real, entra con E, regresa a la puerta,
+pliega el pueblo y prueba el museo y el historial CSG. `tools/benchmark.mjs` mide
+la vista de referencia manteniendo una resolución fija y todos los efectos activos.
 
 Requiere WebGL 2 y aceleración gráfica. El rendimiento depende de la GPU, el tamaño
 de la ventana y la calidad seleccionada. Las mediciones de la aplicación nativa

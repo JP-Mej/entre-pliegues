@@ -33,27 +33,42 @@
       <label>Amplitud <input id="curveSpread" type="range" min="2" max="6.5" step="0.1" value="5"></label>
       <label class="check"><input id="curveAuto" type="checkbox" checked>Animar recorrido</label><label class="check"><input id="curveGuides" type="checkbox" checked>Construcción de de Casteljau</label>
     </section>
+    <section id="museum-tools" hidden><h2>Pieza del museo</h2>
+      <label>Material<select id="sample-material"></select></label>
+      <label>Forma<select id="sample-shape"><option value="vase">Torno / jarrón</option><option value="sphere">Esfera paramétrica</option><option value="cube">Cubo</option><option value="torus">Toroide</option><option value="wave">Superficie ondulada</option></select></label>
+      <label class="check"><input id="sample-spin" type="checkbox" checked>Girar la pieza</label>
+    </section>
     <section id="solid-tools" hidden><h2>Operaciones CSG</h2>
       <label>Pieza A<select id="solidA"><option value="0">Cubo</option><option value="1">Esfera</option><option value="2">Cilindro</option></select></label>
       <label>Pieza B<select id="solidB"><option value="0">Cubo</option><option value="1" selected>Esfera</option><option value="2">Cilindro</option></select></label>
       <label>Operación<select id="solidOperation"><option value="0">Unión</option><option value="1">Intersección</option><option value="2" selected>A − B</option><option value="3">B − A</option></select></label>
+      <label>Pieza A · X<input id="solidAX" type="range" min="-1.8" max="1.8" value="0" step="0.05"></label>
+      <label>Pieza A · Y<input id="solidAY" type="range" min="-1.2" max="1.2" value="0" step="0.05"></label>
+      <label>Pieza A · Z<input id="solidAZ" type="range" min="-1.8" max="1.8" value="0" step="0.05"></label>
       <label>Desplazamiento X<input id="solidX" type="range" min="-1.8" max="1.8" value="0.65" step="0.05"></label>
       <label>Desplazamiento Y<input id="solidY" type="range" min="-1.2" max="1.2" value="0.15" step="0.05"></label>
       <label>Desplazamiento Z<input id="solidZ" type="range" min="-1.8" max="1.8" value="0.55" step="0.05"></label>
       <label>Escala de B<input id="solidScale" type="range" min="0.45" max="1.5" value="1" step="0.05"></label>
       <label>Rotación de B<input id="solidAngle" type="range" min="-180" max="180" value="0" step="5"></label>
+      <div class="actions"><button id="solid-undo" class="secondary">Deshacer</button><button id="solid-redo" class="secondary">Rehacer</button></div>
       <button id="solid-reset" class="secondary">Restablecer piezas</button><p id="solid-status" role="status"></p>
     </section>
     <section><h2>Cámara y rendimiento</h2>
-      <label>Cámara<select id="camera-mode"><option value="orbit">Órbita</option><option value="walk">Caminar</option></select></label>
+      <label>Cámara<select id="camera-mode"><option value="follow" selected>Seguir al personaje</option><option value="orbit">Vista general / órbita</option><option value="walk">Primera persona</option></select></label>
       <label>Proyección<select id="projection"><option value="perspective">Perspectiva</option><option value="orthographic">Ortográfica</option></select></label>
       <label>Calidad<select id="quality"><option value="alta">Alta</option><option value="equilibrada" selected>Equilibrada</option><option value="ligera">Ligera</option></select></label>
+      <label class="check"><input id="adaptive" type="checkbox" checked>Resolución adaptativa</label>
+      <button id="fold" class="secondary full">Plegar el mundo · U</button>
       <div class="actions"><button id="reset-camera" class="secondary">Restablecer cámara</button><button id="pause" class="secondary" aria-pressed="false">Pausar</button></div>
       <button id="capture" class="secondary full">Guardar captura</button>
     </section>
     <p class="panel-foot">Computación visual · <span id="api-name">WebGL 2</span></p>
   </aside>
-  <div class="help"><span id="control-help">Arrastra para mirar · Rueda para acercar · WASD para moverte</span><button id="fullscreen" aria-label="Pantalla completa">⛶</button></div>
+  <div class="help"><span id="control-help">WASD: caminar · Shift: correr · Espacio: saltar · E: interactuar · Arrastra: cámara</span><button id="fullscreen" aria-label="Pantalla completa">⛶</button></div>
+  <div id="objective" class="objective"><strong>Explora el pueblo</strong><span>Acércate a una puerta y pulsa E para entrar.</span></div>
+  <button id="return-village" class="return-village" hidden>Volver al pueblo</button>
+  <div id="book-transition" class="book-transition" hidden aria-live="polite"><div class="page-left"></div><div class="page-right"></div><span id="transition-title"></span></div>
+  <div class="touch-pad" aria-label="Movimiento táctil"><button data-move="w" aria-label="Avanzar">▲</button><button data-move="a" aria-label="Izquierda">◀</button><button data-move="s" aria-label="Retroceder">▼</button><button data-move="d" aria-label="Derecha">▶</button><button id="touch-jump" aria-label="Saltar">Saltar</button></div>
   <button id="interact" class="interact" hidden>Entrar · E</button>
   <div id="loading" class="loading" role="status"><div class="loading-card"><div class="paper-logo">EP</div><h1>Entre Pliegues</h1><p id="loading-message">Desplegando un mundo de papel…</p><progress id="progress" max="100" value="0"></progress><small>Iluminación, geometría y materiales en tus manos.</small><button id="retry" hidden>Volver a intentar</button></div></div>
   <div id="toast" role="status" class="toast" hidden></div>

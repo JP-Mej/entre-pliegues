@@ -6,6 +6,7 @@ __pycache__/
 .env*
 .python-env/
 qa/
+CONFIGURACION_VERCEL.json
 !python/original/*.pyc
 
 .vercel

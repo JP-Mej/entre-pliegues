@@ -26,7 +26,7 @@ self.onmessage=async event=>{
   try{
     const {Manifold}=await ready;
     const primitive=kind=>kind===0?keep(Manifold.cube([2.24,2.24,2.24],true)):kind===1?keep(Manifold.sphere(1.14,40)):keep(keep(Manifold.cylinder(2.4,.9,.9,40,true)).rotate([90,0,0]));
-    const a=primitive(options.a),base=primitive(options.b);
+    const a=keep(primitive(options.a).translate([options.ax||0,options.ay||0,options.az||0])),base=primitive(options.b);
     const scaled=keep(base.scale([options.scale,options.scale,options.scale]));
     const rotated=keep(scaled.rotate([options.angle,0,0]));
     const b=keep(rotated.translate([options.x,options.y,options.z]));
