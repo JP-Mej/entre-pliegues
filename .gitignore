@@ -15,3 +15,7 @@ mundo_papel/guardados/
 mundo_papel/capturas/
 mundo_papel/qa_*.json
 error_entre_pliegues.log
+
+# Modulos recuperados de Python 3.11 necesarios para esta entrega.
+!pc/codigo/*.pyc
+pc/datos/
