@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f0e5"><meta name="description" content="Explora Entre Pliegues: un mundo de papel con iluminación, materiales y geometría interactiva."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='m3 12 17-9 17 9v17l-17 9L3 29z' fill='%23426a5b'/%3E%3C/svg%3E"><title>Entre Pliegues · Un mundo de papel</title></head>
+<body>
+  <canvas id="world" aria-label="Mundo tridimensional de Entre Pliegues" tabindex="0"></canvas>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Entre Pliegues, inicio"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 12 19 5l17 8-15 8z" fill="#dd9d50"/><path d="m4 12 17 9v15L4 26z" fill="#4d817a"/><path d="m21 21 15-8v14l-15 9z" fill="#b8583d"/><path d="m19 5 2 16" stroke="#fff6"/></svg><span>ENTRE PLIEGUES<small>Un mundo por explorar</small></span></a>
+    <div class="chapter"><span id="chapter-label">El pueblo de papel</span><small id="fps">Preparando el mundo…</small></div>
+    <button id="menu-toggle" aria-controls="inspector" aria-expanded="true">Controles <span>☰</span></button>
+  </header>
+  <nav class="chapters" aria-label="Escenarios">
+    <button data-scene="village" class="active">Pueblo</button><button data-scene="castle">Castillo</button><button data-scene="garden">Jardín</button><button data-scene="lights">Sólidos</button><button data-scene="mirrors">Espejos</button><button data-scene="museum">Materiales</button>
+  </nav>
+  <aside id="inspector" class="inspector">
+    <div class="panel-title"><span>Explora la escena</span><button id="close-panel" aria-label="Cerrar controles">×</button></div>
+    <p id="scene-description">Un pequeño mundo construido con recortes, pliegues y luz.</p>
+    <section><h2>Renderizado y sombreado</h2>
+      <label>Modelo de iluminación<select id="shading"><option value="0">GGX / PBR</option><option value="1">Blinn-Phong</option><option value="2">Phong</option><option value="3">Lambert</option><option value="4">Toon</option></select></label>
+      <label>Visualizar<select id="debug"><option value="0">Resultado final</option><option value="1">Albedo</option><option value="2">Normales</option><option value="3">Coordenadas UV</option><option value="4">Rugosidad</option><option value="5">Componente especular</option><option value="6">Componente difusa</option></select></label>
+      <div class="toggles"><label><input id="flat" type="checkbox">Sombreado plano</label><label><input id="wire" type="checkbox">Malla de alambre</label><label><input id="normals" type="checkbox">Dibujar normales</label></div>
+    </section>
+    <section><h2>Luz y materiales</h2>
+      <div class="toggles"><label><input id="lighting" type="checkbox" checked>Iluminación</label><label><input id="textures" type="checkbox" checked>Texturas</label><label><input id="bump" type="checkbox" checked>Mapa de normales</label><label><input id="environment" type="checkbox" checked>Reflejo ambiental</label><label><input id="shadows" type="checkbox" checked>Sombras</label><label><input id="soft" type="checkbox" checked>Sombras suaves · PCSS</label><label><input id="mirrors" type="checkbox" checked>Reflexión planar</label><label><input id="ao" type="checkbox" checked>Oclusión ambiental</label><label><input id="dof" type="checkbox" checked>Profundidad de campo</label></div>
+      <label>Ambiente <output id="ambient-value">0.48</output><input id="ambient" type="range" min="0" max="0.85" step="0.01" value="0.48"></label>
+      <label>Luces puntuales <output id="pointPower-value">0.4</output><input id="pointPower" type="range" min="0" max="16" step="0.1" value="0.4"></label>
+      <label>Foco <output id="lampPower-value">0</output><input id="lampPower" type="range" min="0" max="60" step="0.5" value="0"></label>
+      <label>Exposición <output id="exposure-value">1.2</output><input id="exposure" type="range" min="0.35" max="2.5" step="0.05" value="1.2"></label>
+      <label>Rugosidad <output id="roughness-value">Auto</output><input id="roughness" type="range" min="-0.01" max="0.98" step="0.01" value="-0.01"></label>
+    </section>
+    <section id="garden-tools" hidden><h2>Curva de Bézier</h2><p>Recorre la curva cúbica y observa la construcción de de Casteljau.</p>
+      <label>Parámetro t <output id="curveT-value">0.35</output><input id="curveT" type="range" min="0" max="1" step="0.01" value="0.35"></label>
+      <label>Altura <input id="curveLift" type="range" min="1.8" max="5.4" step="0.1" value="4.3"></label>
+      <label>Amplitud <input id="curveSpread" type="range" min="2" max="6.5" step="0.1" value="5"></label>
+      <label class="check"><input id="curveAuto" type="checkbox" checked>Animar recorrido</label><label class="check"><input id="curveGuides" type="checkbox" checked>Construcción de de Casteljau</label>
+    </section>
+    <section id="solid-tools" hidden><h2>Operaciones CSG</h2>
+      <label>Pieza A<select id="solidA"><option value="0">Cubo</option><option value="1">Esfera</option><option value="2">Cilindro</option></select></label>
+      <label>Pieza B<select id="solidB"><option value="0">Cubo</option><option value="1" selected>Esfera</option><option value="2">Cilindro</option></select></label>
+      <label>Operación<select id="solidOperation"><option value="0">Unión</option><option value="1">Intersección</option><option value="2" selected>A − B</option><option value="3">B − A</option></select></label>
+      <label>Desplazamiento X<input id="solidX" type="range" min="-1.8" max="1.8" value="0.65" step="0.05"></label>
+      <label>Desplazamiento Y<input id="solidY" type="range" min="-1.2" max="1.2" value="0.15" step="0.05"></label>
+      <label>Desplazamiento Z<input id="solidZ" type="range" min="-1.8" max="1.8" value="0.55" step="0.05"></label>
+      <label>Escala de B<input id="solidScale" type="range" min="0.45" max="1.5" value="1" step="0.05"></label>
+      <label>Rotación de B<input id="solidAngle" type="range" min="-180" max="180" value="0" step="5"></label>
+      <button id="solid-reset" class="secondary">Restablecer piezas</button><p id="solid-status" role="status"></p>
+    </section>
+    <section><h2>Cámara y rendimiento</h2>
+      <label>Cámara<select id="camera-mode"><option value="orbit">Órbita</option><option value="walk">Caminar</option></select></label>
+      <label>Proyección<select id="projection"><option value="perspective">Perspectiva</option><option value="orthographic">Ortográfica</option></select></label>
+      <label>Calidad<select id="quality"><option value="alta">Alta</option><option value="equilibrada" selected>Equilibrada</option><option value="ligera">Ligera</option></select></label>
+      <div class="actions"><button id="reset-camera" class="secondary">Restablecer cámara</button><button id="pause" class="secondary" aria-pressed="false">Pausar</button></div>
+      <button id="capture" class="secondary full">Guardar captura</button>
+    </section>
+    <p class="panel-foot">Computación visual · <span id="api-name">WebGL 2</span></p>
+  </aside>
+  <div class="help"><span id="control-help">Arrastra para mirar · Rueda para acercar · WASD para moverte</span><button id="fullscreen" aria-label="Pantalla completa">⛶</button></div>
+  <button id="interact" class="interact" hidden>Entrar · E</button>
+  <div id="loading" class="loading" role="status"><div class="loading-card"><div class="paper-logo">EP</div><h1>Entre Pliegues</h1><p id="loading-message">Desplegando un mundo de papel…</p><progress id="progress" max="100" value="0"></progress><small>Iluminación, geometría y materiales en tus manos.</small><button id="retry" hidden>Volver a intentar</button></div></div>
+  <div id="toast" role="status" class="toast" hidden></div>
+  <script type="module" src="/src/main.js"></script>
+</body></html>

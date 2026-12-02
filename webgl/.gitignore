@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.vercel/
+__pycache__/
+*.log
+.env*
+.python-env/
+qa/
+!python/original/*.pyc
+
+.vercel
+.env*

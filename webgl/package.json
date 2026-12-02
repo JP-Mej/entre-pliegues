@@ -1,0 +1,23 @@
+{
+  "name": "entre-pliegues-webgl",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "export:python": "node tools/convertir.mjs --export-only",
+    "convert": "node tools/convertir.mjs",
+    "check": "node --check src/main.js && node --check src/renderer.js && node tools/check-data.mjs"
+  },
+  "dependencies": {
+    "gl-matrix": "^3.4.4",
+    "manifold-3d": "^3.5.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "vercel": "^68.2.0",
+    "vite": "^8.4.1"
+  }
+}
