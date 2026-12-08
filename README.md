@@ -1,33 +1,40 @@
-# Entre Pliegues
+# Entre Pliegues — PC
 
-Proyecto de Computación Visual en Python y OpenGL 3.3, organizado para la entrega de PC.
+Juego de exploración de papel desarrollado con Python, Pygame y OpenGL 3.3.
+La versión de escritorio se mantiene en la rama `pc`.
 
-## Ejecutar
+## Entrega
 
-Abre [Entre Pliegues.exe](pc/ejecutable/Entre%20Pliegues.exe), sin instalar Python.
-Los perfiles Alta, Equilibrada y Ligera están en [pc/lanzadores](pc/lanzadores).
-Para ejecutar con Python 3.11, utiliza `pc/lanzadores/Iniciar_codigo.cmd` o sigue
-la [guía de PC](documentacion/PC.md).
+- **`Entre Pliegues.exe`**: ejecutable actualizado para Windows con el icono del proyecto. No requiere instalar Python.
+- **`codigo/`**: fuentes Python y recursos del juego, organizados por función.
 
-## Carpetas
+Los guardados y las capturas se crean en `datos/` y están excluidos de Git.
+Los respaldos, las herramientas locales y el entorno virtual tampoco forman parte de la entrega.
 
-```text
-pc/
-  codigo/          Módulos Python, bytecode recuperado, shaders y recursos
-  ejecutable/      Aplicación de Windows lista para abrir
-  lanzadores/      Accesos para iniciar el código y elegir calidad
-  compilacion/     Configuración de PyInstaller y dependencias de compilación
-  datos/           Guardados y capturas locales; excluidos de Git
-documentacion/    Guía de PC y preparación de la actualización
+## Ejecutar las fuentes
+
+Requiere Python 3.11 y soporte para OpenGL 3.3. Desde la raíz, en PowerShell:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r codigo/requirements.txt
+.\.venv\Scripts\python.exe codigo/iniciar.py
 ```
 
-Los módulos `.py`, `.pyc` y `assets` se mantienen juntos dentro de `pc/codigo`
-porque la aplicación los importa desde esa carpeta. Todavía no se ha recuperado
-el código fuente editable completo: 73 módulos permanecen en bytecode de Python 3.11.
+Los perfiles se seleccionan con `--calidad alta`, `--calidad equilibrada` o `--calidad ligera`.
+El ejecutable no se actualiza automáticamente al editar los `.py`.
 
-El código y el ejecutable comparten la partida de `pc/datos/guardados`. Las
-capturas se conservan en `pc/datos/capturas`. Esa carpeta se crea al ejecutar y
-no se publica en GitHub.
+## Estudiar el código
 
-- [Controles, instalación y compilación](documentacion/PC.md)
-- [Preparación para actualizar GitHub](documentacion/PREPARACION_GITHUB.md)
+Empieza en [codigo/LEEME.md](codigo/LEEME.md).
+El programa principal está en [aplicacion/main.py](codigo/aplicacion/main.py),
+las figuras y matrices en `codigo/geometria/` y el renderizado OpenGL en `codigo/renderizado/`.
+
+## Cambios incluidos
+
+- Fuentes `.py` recuperadas y organizadas en paquetes.
+- Títulos de libro, opciones de papel y controles de cuaderno.
+- Tarjetas de interacción por proximidad y ajustadas a la perspectiva.
+- Mejoras de colisiones, barandillas, pasillo y cámara del castillo.
+- Decoración pequeña atravesable y bases de flores ajustadas.
+- Mundo principal desplegado y transiciones del libro entre salas.
