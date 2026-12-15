@@ -1,9 +1,6 @@
 'Texturas reproducibles: color, normal y rugosidad generadas en Python.'
 
-from pathlib import Path
 import numpy as np
-from PIL import Image
-from aplicacion.recursos import recurso
 NAMES = ['Liso', 'Papel de fibras', 'Cartón corrugado', 'Papel encerado', 'Aluminio arrugado', 'Tela tejida', 'Madera', 'Pintura satinada']
 COLORS = [(0.8, 0.8, 0.8), (0.95, 0.86, 0.67), (0.69, 0.45, 0.23), (0.89, 0.88, 0.77), (0.92, 0.94, 0.97), (0.3, 0.57, 0.65), (0.67, 0.35, 0.16), (0.77, 0.2, 0.16)]
 ROUGHNESS = [0.6, 0.88, 0.95, 0.23, 0.24, 0.92, 0.57, 0.18]
@@ -53,15 +50,6 @@ def generate(size=256):
         continue
     return np.array(albedo), np.array(normals), np.array(rough)
 
-def export_maps(root=None):
-    root = Path(root or recurso('assets', 'materiales'))
-    root.mkdir(parents=True, exist_ok=True)
-    arrays = generate()
-    for layer in range(len(NAMES)):
-        for name, data in zip(['color', 'normal', 'rugosidad'], arrays):
-            Image.fromarray(data[layer]).save(root / f'{layer}_{name}.png')
-    return arrays
-
 def environment(size=128):
     '''Cubemap de estudio sintético: cielo, suelo y ventanas luminosas.'''
 
@@ -92,7 +80,3 @@ def environment(size=128):
         faces.append(color.astype(np.float32))
         continue
     return faces
-
-if __name__ == '__main__':
-    export_maps()
-    print('24 mapas exportados en assets/materiales')

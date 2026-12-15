@@ -1,6 +1,6 @@
 "Construye los interiores de las casas de espejos, sólidos y jardín con piezas de cartulina."
 from functools import lru_cache
-from math import atan2, cos, hypot, pi, sin
+from math import atan2, cos, pi, sin
 import numpy as np
 import geometria.geometry as geo
 import geometria.paper_geometry as pg

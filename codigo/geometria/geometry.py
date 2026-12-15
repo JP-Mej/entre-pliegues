@@ -64,10 +64,3 @@ def torus(major=1,minor=.06,nu=64,nv=12):
 
 def wave(n=55):
     return surface(lambda u,v:((u-.5)*4,.32*sin(u*3*pi)*cos(v*3*pi),(v-.5)*4),n,n)
-
-def flat_shaded(vertices,indices):
-    result=vertices[indices].copy()
-    for i in range(0,len(result),3):
-        a,b,c=result[i:i+3,:3]; n=np.cross(b-a,c-a); n/=max(np.linalg.norm(n),1e-8)
-        result[i:i+3,3:6]=n
-    return result,np.arange(len(result),dtype=np.uint32)

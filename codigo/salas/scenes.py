@@ -1,12 +1,12 @@
 """Interior explorable y viajes de ida y vuelta, sin alterar el pueblo."""
-from math import sin, cos, pi
+from math import sin, cos
 import copy
 import numpy as np
 from geometria.planar import Mirror
 from escenario.world import PaperWorld
 from geometria.math3d import translate as T, rotate as R, scale as S
 from salas.room_settings import room_preset, CEILING_BOTTOM
-from salas.scene_catalog import HOUSES, HOUSE_BY_SCENE, INTERIORS, nearby_house
+from salas.scene_catalog import HOUSE_BY_SCENE, nearby_house
 from geometria.garden_math import garden_reset
 from geometria.csg_geometry import solid_reset
 from editores.solid_storage import construction

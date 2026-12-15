@@ -6,7 +6,8 @@ La versión de escritorio se mantiene en la rama `pc`.
 ## Entrega
 
 - **`Entre Pliegues.exe`**: ejecutable actualizado para Windows con el icono del proyecto. No requiere instalar Python.
-- **`codigo/`**: fuentes Python y recursos del juego, organizados por función.
+- **`codigo/`**: fuentes Python, recursos y documentación técnica del juego.
+- **`licencias/`**: licencia y autores de Manifold incluidos en la distribución.
 
 Los guardados y las capturas se crean en `datos/` y están excluidos de Git.
 Los respaldos, las herramientas locales y el entorno virtual tampoco forman parte de la entrega.
@@ -38,3 +39,20 @@ las figuras y matrices en `codigo/geometria/` y el renderizado OpenGL en `codigo
 - Mejoras de colisiones, barandillas, pasillo y cámara del castillo.
 - Decoración pequeña atravesable y bases de flores ajustadas.
 - Mundo principal desplegado y transiciones del libro entre salas.
+
+Las fuentes de entrega no incluyen recorridos automatizados ni módulos de pruebas.
+Los mapas de materiales se generan en memoria; no necesitan PNG exportados.
+
+
+## Controles principales
+
+- WASD: caminar; Shift: correr; Espacio: saltar.
+- E: interactuar con una puerta cercana.
+- Arrastrar: mirar; rueda del ratón: acercar o ajustar la velocidad de vuelo.
+- F2: activar la cámara libre; E/Q: subir y bajar durante el vuelo.
+- Tab: vista lateral; T: recorrido automático.
+- P: pausa; H: ayuda; Esc: cerrar opciones o salir.
+- F12: guardar una captura.
+- Ctrl+Z / Ctrl+Y: deshacer y rehacer al editar sólidos.
+
+Los materiales, luces, modos de sombreado y parámetros geométricos se ajustan desde los paneles de cada sala.

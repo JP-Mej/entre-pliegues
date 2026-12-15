@@ -1,9 +1,7 @@
 "Protagonista original: recortes de cartulina, anverso/reverso y articulación."
 from math import sin, cos, pi, atan2, exp
 import numpy as np
-from geometria.paper_geometry import cutout
 from geometria.math3d import translate as T, rotate as R, scale as S
-PAPER_CHARACTER_V2 = True
 PAPER = (0.98, 0.93, 0.79)
 INK = (0.13, 0.16, 0.18)
 SKIN = (0.96, 0.73, 0.47)
@@ -11,29 +9,14 @@ COAT = (0.08, 0.44, 0.46)
 BACK = (0.08, 0.36, 0.38)
 SCARF = (0.86, 0.24, 0.18)
 
+
 def ellipse(rx, ry, n=40):
     return [(rx * cos(i * 2 * pi / n), ry * sin(i * 2 * pi / n)) for i in range(n)]
 
-def meshes():
-    result = _meshes_v1()
-    if PAPER_CHARACTER_V2:
-        result.update(_meshes_v2())
-    return result
 
-def _meshes_v1():
-    contours = {'coat': [(-0.31, 0), (0.31, 0), (0.26, 0.58), (0.14, 0.68), (-0.14, 0.68), (-0.26, 0.58)], 'head': ellipse(0.4, 0.39), 'hat': [(-0.34, 0), (0.34, 0), (0.3, 0.53), (0.24, 0.57), (-0.24, 0.57), (-0.3, 0.53)], 'brim': ellipse(0.54, 0.085), 'arm': [(-0.075, 0), (0.075, 0), (0.1, -0.3), (0.065, -0.34), (-0.065, -0.34), (-0.1, -0.3)], 'leg': [(-0.075, 0), (0.075, 0), (0.085, -0.3), (-0.085, -0.3)], 'shoe': ellipse(0.205, 0.11), 'hand': ellipse(0.105, 0.14)}
-    result = {}
-    for name, contour in contours.items():
-        vertices, indices = cutout(contour, 0.038)
-        result['char_' + name] = (vertices, indices)
-        for side, label in ((1, 'front'), (-1, 'back')):
-            faces = indices.reshape(-1, 3)
-            keep = np.all(vertices[faces, 5] * side > 0.9, axis=1)
-            data = vertices.copy()
-            data[:, :2] *= 0.92
-            data[:, 2] += side * 0.002
-            result['char_' + name + '_' + label] = (data, faces[keep].ravel())
-    return result
+def meshes():
+    return _meshes_v2()
+
 
 def advance(state, dt, velocity, position, eye, distance):
     v = np.asarray(velocity, float).copy()
@@ -70,56 +53,8 @@ def advance(state, dt, velocity, position, eye, distance):
     state.character_lean = previous + (goal - previous) * (1 - exp(-7 * dt))
 
 def draw(world, p, eye, walk, t, state=None):
-    (_draw_v2 if PAPER_CHARACTER_V2 else _draw_v1)(world, p, eye, walk, t, state)
+    _draw_v2(world, p, eye, walk, t, state)
 
-def _draw_v1(world, p, eye, walk, t, state=None):
-    phase = getattr(state, 'character_phase', t * 12)
-    turn = getattr(state, 'character_turn', 0.0)
-    flip = getattr(state, 'character_flip', 0.0)
-    if flip:
-        turn += 0.49 * pi * sin(pi * (1 - flip / 0.24))
-    yaw = atan2(eye[0] - p[0], eye[2] - p[2]) + turn
-    root = T(*p) @ R(yaw) @ T(0, -0.06 + 0.025 * abs(sin(phase)) * walk, 0) @ R(0.035 * sin(phase) * walk, 'z')
-
-    def part(name, model, front, back=None):
-        world.add('char_' + name, model, PAPER, material=1)
-        world.add('char_' + name + '_front', model, front, material=1)
-        world.add('char_' + name + '_back', model, back if back is not None else front, material=1)
-
-    def mark(model, size, color):
-        world.box_matrix(model, size, color, material=1)
-    for side in (-1, 1):
-        leg = root @ T(side * 0.16, 0.5, 0) @ R(side * 0.32 * sin(phase) * walk, 'z')
-        part('leg', leg, (0.62, 0.43, 0.25))
-        part('shoe', leg @ T(side * 0.025, -0.38, 0.015), INK, (0.19, 0.19, 0.17))
-        arm = root @ T(side * 0.29, 1.04, -0.015) @ R(-side * 0.23 * sin(phase) * walk, 'z')
-        part('arm', arm, COAT, BACK)
-        part('hand', arm @ T(side * 0.025, -0.37, 0), PAPER)
-    part('coat', root @ T(0, 0.42, 0.018), COAT, BACK)
-    part('head', root @ T(0, 1.47, 0.015), SKIN, (0.3, 0.2, 0.14))
-    for side in (-1, 1):
-        world.disk(root @ T(side * 0.13, 1.49, 0.044), 0.027, 0.046, INK, material=1)
-        world.disk(root @ T(side * 0.245, 1.38, 0.043), 0.052, 0.024, (0.91, 0.48, 0.34), material=1)
-        world.disk(root @ T(side * 0.335, 1.42, -0.045), 0.04, 0.065, SKIN, material=1)
-    for x in (-0.17, 0, 0.17):
-        mark(root @ T(x, 1.51, -0.014) @ R(-0.17, 'z'), (0.015, 0.25, 0.008), (0.43, 0.29, 0.19))
-    mark(root @ T(0, 1.33, 0.045), (0.13, 0.015, 0.008), INK)
-    world.add('triangle', root @ T(0.025, 1.41, 0.045) @ R(-pi / 2, 'z') @ S(0.025, 0.035, 0.15), (0.8, 0.44, 0.24), material=1)
-    mark(root @ T(0, 0.72, -0.008), (0.014, 0.38, 0.012), (0.37, 0.62, 0.57))
-    for side in (-1, 1):
-        mark(root @ T(side * 0.15, 0.56, -0.01) @ R(-side * 0.18, 'z'), (0.012, 0.14, 0.012), (0.3, 0.53, 0.47))
-    for y in (0.67, 0.84):
-        world.disk(root @ T(0, y, 0.047), 0.025, 0.025, (0.95, 0.73, 0.29), material=1)
-    mark(root @ T(0, 1.105, 0), (0.59, 0.13, 0.095), SCARF)
-    world.add('triangle', root @ T(-0.26, 1.09, 0.055) @ R(-1.9 - 0.08 * sin(phase) * walk, 'z') @ S(0.1, 0.23, 0.8), SCARF, material=1)
-    world.disk(root @ T(0.17, 1.07, -0.062), 0.085, 0.065, (0.72, 0.18, 0.15), material=1)
-    mark(root @ T(0.2, 0.96, -0.067) @ R(-0.22, 'z'), (0.09, 0.2, 0.018), SCARF)
-    hat = root @ T(0, 1.79, 0.02) @ R(-0.025 * sin(phase) * walk, 'z')
-    part('hat', hat, INK, (0.16, 0.18, 0.19))
-    part('brim', hat @ T(0, 0.01, 0.012), INK)
-    mark(hat @ T(0, 0.105, 0), (0.62, 0.11, 0.09), SCARF)
-    mark(hat @ T(-0.22, 0.36, 0.045) @ R(0.07, 'z'), (0.027, 0.21, 0.008), (0.36, 0.39, 0.38))
-    mark(hat @ T(0.22, 0.36, -0.045) @ R(-0.07, 'z'), (0.018, 0.2, 0.008), (0.29, 0.32, 0.31))
 CORE = (0.95, 0.88, 0.72)
 DARK = (0.05, 0.31, 0.33)
 GOLD = (0.95, 0.73, 0.29)

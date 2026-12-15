@@ -1,5 +1,5 @@
 """Castillo de cartón: fachada en el pueblo y recinto continuo de dos alturas."""
-from math import sin, cos, pi, atan2
+from math import pi, atan2
 import numpy as np
 import escenario.world as _world
 from escenario.world import PaperWorld, CREAM, EDGE, CORAL, GOLD, TEAL

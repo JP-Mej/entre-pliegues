@@ -1,6 +1,6 @@
 "Relleno del parque de la página derecha : objetos de papel y cartón en los huecos de pasto."
 from functools import lru_cache
-from math import atan2, cos, pi, sin
+from math import cos, pi, sin
 import numpy as np
 import geometria.paper_kit as kit
 from geometria.math3d import rotate as R, scale as S, translate as T

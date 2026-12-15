@@ -14,7 +14,6 @@ Para ejecutarlo desde esta carpeta, usa Python 3.11 con `iniciar.py`. Ese es el 
 | `interfaz/` | Menús, botones y aviso de origami por proximidad. |
 | `editores/` | Edición del jardín y los sólidos, y guardado del taller. |
 | `animaciones/` | Libro y puertas. |
-| `pruebas/` | Comprobaciones y ejercicios automáticos del juego. |
 | `assets/` | Imágenes y texturas. |
 
 ## Para la explicación de clase
@@ -27,5 +26,3 @@ Para ejecutarlo desde esta carpeta, usa Python 3.11 con `iniciar.py`. Ese es el 
 El shader de materiales está en `renderizado/shaders/material.frag`.
 
 `__init__.py` identifica los paquetes de Python. `__pycache__` es una caché generada automáticamente. `estructura.json` es el índice de ubicaciones usado en la compilación y las comprobaciones.
-
-Los `.pyc` antiguos están archivados fuera del código activo, en `recuperacion/orden_carpetas_20261207/bytecode_referencia/`. Los guardados continúan en `datos/guardados/`.

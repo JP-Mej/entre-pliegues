@@ -91,9 +91,6 @@ def _split_groups(v, triangles, side, starts):
         continue
     return out
 
-def split_geometry(vertices, indices, model, side):
-    """Recorta triángulos en el lomo e interpola sus UV y normales."""
-    return _split_groups(*_world_geometry([(vertices, indices, model)]), side, [0])[0]
 
 def fold_matrix(side, progress, book_part=False):
     angle = closure(progress) * pi / 2

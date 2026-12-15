@@ -1,5 +1,4 @@
 "Construye la sala de edición de sólidos de la casa amarilla."
-from math import sin, cos, pi
 from time import perf_counter
 import numpy as np
 from salas.scenes import MirrorRoom, PAPER_INTERIORS

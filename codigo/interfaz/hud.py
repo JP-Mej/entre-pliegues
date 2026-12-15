@@ -247,7 +247,7 @@ class HUD:
         if museum:
             y = self.section(s, 'Foco del taller', x, y, width)
             y = self.wrap(s, 'Este foco ilumina la pieza central y proyecta su propia sombra. Cuelga del riel del techo.', x, y, width) + 8
-            self.button(s, 'lamp_enabled', (x, y, width, 30), 'Foco encendido' if state.lamp_power > 0 else 'Foco apagado', 'lamp_enabled', selected=state.lamp_power > 0, help='Enciende o apaga el foco (tecla V).', clip=clip)
+            self.button(s, 'lamp_enabled', (x, y, width, 30), 'Foco encendido' if state.lamp_power > 0 else 'Foco apagado', 'lamp_enabled', selected=state.lamp_power > 0, help='Enciende o apaga el foco desde este control.', clip=clip)
             y += 40
         else:
             y = self.section(s, 'Foco móvil', x, y, width)
@@ -608,7 +608,7 @@ class HUD:
         self.panel(s, self.help_rect)
         self.text(s, 'Explora a tu ritmo', (x + 20, y + 18), 22)
         yy = y + 64
-        for title, body in (('Muévete', 'WASD para caminar, Shift para correr y Espacio para saltar. Arrastra fuera de los controles para mirar; usa la rueda para acercar.'), ('Descubre las casas', 'Acércate a una puerta y pulsa E o haz clic para entrar. Cada casa tiene sus propias herramientas.'), ('Prueba los materiales', 'Entra al museo, al final del camino de la derecha. Sus opciones aparecen al llegar; puedes abrirlas y cerrarlas cuando quieras.'), ('Atajos opcionales', 'Tab: vista lateral · F2: vuelo · T: recorrido · F12: captura. Esc cierra primero las opciones abiertas.')):
+        for title, body in (('Muévete', 'WASD para caminar, Shift para correr y Espacio para saltar. Arrastra fuera de los controles para mirar; usa la rueda para acercar.'), ('Descubre las casas', 'Acércate a una puerta y pulsa E o haz clic para entrar. Cada casa tiene sus propias herramientas.'), ('Prueba los materiales', 'Entra al museo, al final del camino de la derecha. Sus opciones aparecen al llegar; puedes abrirlas y cerrarlas cuando quieras.'), ('Atajos opcionales', 'F2: vuelo (E sube, Q baja). Tab: vista lateral. T: recorrido. P: pausa. H: ayuda. F12: captura. Esc cierra las opciones.')):
             self.text(s, title, (x + 20, yy), 14, TEAL)
             yy = self.wrap(s, body, x + 20, yy + 24, 430, 14) + 17
         self.button(s, 'help_close', (x + 20, y + 418, 430, 32), 'Volver a explorar', 'toggle', 'help')

@@ -1,8 +1,7 @@
 'Reflexión planar: matriz homogénea y descarte conservador por frustum.'
 from dataclasses import dataclass
-from math import pi
 import numpy as np
-from geometria.math3d import translate, rotate, scale
+from geometria.math3d import translate, scale
 
 @dataclass
 class Mirror:

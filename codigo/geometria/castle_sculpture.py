@@ -2,7 +2,7 @@
 
 from math import (sin, cos, pi)
 import numpy as np
-from geometria.math3d import (translate as T, rotate as R, scale as S, segment, bezier)
+from geometria.math3d import translate as T, rotate as R, scale as S
 from geometria.geometry import sphere, surface
 from geometria.paper_geometry import cutout
 

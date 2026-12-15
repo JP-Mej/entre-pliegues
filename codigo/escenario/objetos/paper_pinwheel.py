@@ -248,7 +248,7 @@ def rotor_model(time):
     return T(windmill.X, windmill.ROTOR_Y, paper_z()) @ R(time * SPEED, 'z')
 
 def parts(time):
-    """Piezas a dibujar en cada cuadro, con la misma forma que `windmill.parts`: (malla, modelo, color, props)."""
+    """Piezas del rehilete: malla, transformación, color y propiedades de superficie."""
     x = windmill.X
     yield ('pinwheel_stand', T(x, foot_y(), windmill.POST_Z), WOOD, dict(material=6))
     yield ('pinwheel_pin', T(x, windmill.ROTOR_Y, windmill.POST_Z), PIN, dict(material=4))

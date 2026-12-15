@@ -3,7 +3,6 @@ from pathlib import Path
 import json
 import os
 import shutil
-import sys
 import tempfile
 from types import SimpleNamespace
 from geometria.csg_geometry import SOLID_DEFAULTS, solid_parameter

@@ -3,7 +3,7 @@ from math import pi,cos,sin,exp
 import numpy as np
 from geometria.geometry import surface
 from geometria.paper_geometry import cutout,bake
-from geometria.math3d import rotate,translate,scale
+from geometria.math3d import rotate, translate
 
 SPINE=8.
 def rounded_slab(width,depth,height,radius=.45):

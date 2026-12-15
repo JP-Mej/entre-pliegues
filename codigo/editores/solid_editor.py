@@ -2,8 +2,7 @@
 from math import pi,atan2,exp
 import numpy as np
 import pygame
-from geometria.csg_geometry import (GEOMETRY_FIELDS,SOLID_DEFAULTS,EDIT_DEFAULTS,EXTENTS,
-                          operand_matrix,workshop_root,sample_matrix,solid_parameter)
+from geometria.csg_geometry import GEOMETRY_FIELDS, SOLID_DEFAULTS, EXTENTS, operand_matrix, workshop_root, sample_matrix, solid_parameter
 from geometria.math3d import rotate
 from interfaz.ui_canvas import as_canvas
 
@@ -130,7 +129,7 @@ class SolidEditor:
             matrix=root@operand_matrix(state,operand)
             self.picks.append((operand,matrix,getattr(state,'solid_'+operand),True))
             # Las muestras del fondo también se pueden seleccionar.
-            from geometria.math3d import translate,scale
+            from geometria.math3d import scale
             if state.solid_operands:
                 m=sample_matrix(state,operand)
                 self.picks.append((operand,m,getattr(state,'solid_'+operand),False))

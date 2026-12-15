@@ -4,7 +4,7 @@ from math import atan2, cos, pi, sin
 import numpy as np
 import geometria.paper_kit as kit
 from geometria.math3d import rotate as R, scale as S, translate as T
-from escenario.objetos.paper_props import CREAM, INK, KRAFT, KRAFT_B, KRAFT_DARK, MASKING, RED, STRIPE, TEAL, WICKER, WOOD, I4, _along, _box_walls, _flat_shaded, _frame, _ground, _lay, _merge, _mesh, _rect, _sheet_grid, _stick_mesh, basket_meshes, prism
+from escenario.objetos.paper_props import CREAM, INK, KRAFT, KRAFT_B, KRAFT_DARK, RED, STRIPE, TEAL, WICKER, WOOD, I4, _along, _box_walls, _flat_shaded, _frame, _ground, _lay, _merge, _mesh, _rect, _sheet_grid, _stick_mesh, basket_meshes, prism
 PAPER_FILL_PUEBLO = True
 WOOD_DARK = (0.52, 0.35, 0.21)
 PAINT = (0.15, 0.56, 0.6)

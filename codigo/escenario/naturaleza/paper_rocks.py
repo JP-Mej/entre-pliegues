@@ -1,5 +1,5 @@
 "Rocas de papel plegado : poliedros de pocas caras, como una piedra de papercraft."
-from math import cos, pi, sin
+from math import pi
 import numpy as np
 from geometria.math3d import rotate as R, scale as S, translate as T
 CREAM = (0.97, 0.9, 0.71)

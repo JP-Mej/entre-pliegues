@@ -1,6 +1,6 @@
 'Habitación de luz y jardín de curvas, con controles y geometría propios.'
 
-from math import (sin, cos, pi, atan2)
+from math import sin, pi, atan2
 import numpy as np
 from salas.scenes import MirrorRoom, PAPER_INTERIORS
 from renderizado.renderer import Mesh

@@ -1,15 +1,13 @@
 "Gestiona mallas, shaders y pasadas de sombras, reflejos, escena e interfaz con OpenGL 3.3."
 import ctypes
-from pathlib import Path
 import numpy as np
-import pygame
 from OpenGL.GL import *
 from OpenGL.GL.shaders import compileShader, compileProgram
 from renderizado.contact_shadows import ContactShadows
 from renderizado.entry_effect import FRAGMENT as ENTRY_FRAG
 from renderizado.gl_fast import FastGL
 import renderizado.paper_edges as paper_edges
-from renderizado.materials import generate, environment
+from renderizado.materials import environment
 from renderizado.miniature import COMPOSITE_GLSL, Miniature
 from geometria.planar import reflection_matrix
 from renderizado.render_targets import ColorTarget, SceneTarget

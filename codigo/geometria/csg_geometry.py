@@ -65,19 +65,7 @@ def rotation(angle):
     a=angle*pi/180;c,s=np.cos(a),np.sin(a)
     return np.array([[1,0,0],[0,c,-s],[0,s,c]],float)
 
-def primitive_field(points,kind):
-    p=np.asarray(points,dtype=float)
-    if kind==0:return np.max(np.abs(p)-1.12,axis=-1)
-    if kind==1:return np.linalg.norm(p,axis=-1)-1.14
-    if kind==2:return np.maximum(np.linalg.norm(p[...,[0,2]],axis=-1)-.90,np.abs(p[...,1])-1.20)
-    raise ValueError(kind)
 
-def combine(a,b,operation):
-    if operation==0:return np.minimum(a,b)
-    if operation==1:return np.maximum(a,b)
-    if operation==2:return np.maximum(a,-b)
-    if operation==3:return np.maximum(b,-a)
-    raise ValueError(operation)
 
 @dataclass
 class SolidMesh:
